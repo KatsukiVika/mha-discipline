@@ -341,3 +341,132 @@
     }
     save();
   }
+  function toggleGlass(idx) {
+    db.waterToday[idx] = !db.waterToday[idx];
+    db.xp = Math.max(0, db.xp + (db.waterToday[idx] ? 5 : -5));
+    save();
+  }
+  function toggleEx(idx) {
+    const key = `${db.dayOfWeek}_${idx}`;
+    db.workoutDone[key] = !db.workoutDone[key];
+    db.xp = Math.max(0, db.xp + (db.workoutDone[key] ? 10 : -10));
+    save();
+  }
+  function unlockDemo() { db.isVip = true; save(); }
+  function setChatHero(h, el) {
+    db.chatHero = h;
+    document.querySelectorAll('#chat-view .hero-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderChat();
+  }
+  function sendMsg() {
+    const inp = document.getElementById('chat-input');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    const h = db.chatHero;
+    db.chats[h].push({ s: 'user', t: txt });
+    inp.value = '';
+    if (db.angry[h]) {
+      const lower = txt.toLowerCase();
+      if (lower.includes('прости') || lower.includes('извини') || lower.includes('виноват') || lower.includes('обещаю')) {
+        db.angry[h] = false;
+        const forgiveReplies = {
+          bakugo: 'Тц... Ладно, на первый раз прощаю. Ещё раз сольёшь тренировку — даже не пиши мне! А теперь за работу!',
+          shoto: 'Я принимаю твои извинения. Главное — не повторять этого завтра.',
+          deku: 'Я не злюсь, просто переживал за твой прогресс! Давай наверстаем упущенное 💚'
+        };
+        db.chats[h].push({ s: 'bot', t: forgiveReplies[h] });
+      } else {
+        db.chats[h].push({ s: 'bot', t: '...' });
+      }
+      save();
+      return;
+    }
+    const normalReplies = {
+      bakugo: 'Меньше болтовни! Ты воду выпила? Все 15 упражнений закрыла? Докажи делом! 💥',
+      shoto: 'Хороший настрой. Распредели силы равномерно и не пропускай приёмы воды.',
+      deku: 'Отлично! Напиши мне сложную задачу — разобьём её на маленькие шаги! 💚'
+    };
+    setTimeout(() => { db.chats[h].push({ s: 'bot', t: normalReplies[h] }); save(); }, 300);
+    save();
+  }
+  function renderWeekBars() {
+    const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    const html = names.map((n, i) => `<div class="day-btn ${db.dayOfWeek === i ? 'active' : ''}" onclick="db.dayOfWeek=${i}; save();">${n}<br><strong>${14 + i}</strong></div>`).join('');
+    document.getElementById('week-bar').innerHTML = html;
+    document.getElementById('workout-week-bar').innerHTML = html;
+  }
+  function renderPlan() {
+    const list = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === db.planType);
+    document.getElementById('plan-items-list').innerHTML = list.length
+      ? list.map(t => `<div class="task-row ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})"><div class="checkbox">${t.done ? '✓' : ''}</div><span>${t.text}</span></div>`).join('')
+      : '<div style="text-align:center; padding:16px; color:var(--muted); font-size:12px;">Список на этот день пуст</div>';
+  }
+  function renderWorkout() {
+    const isWeekend = db.dayOfWeek >= 5;
+    document.getElementById('w-day-num').innerText = db.dayOfWeek + 1;
+    document.getElementById('w-day-type').innerText = isWeekend ? 'Выходной • Отдых' : 'Рабочий день (15 упр.)';
+    const box = document.getElementById('workout-container');
+    if (isWeekend) {
+      box.innerHTML = `<div class="box" style="text-align:center; padding:24px;"><strong>Суббота и Воскресенье — отдых</strong><p style="font-size:12px; color:var(--muted); margin-top:6px;">Мышцам нужно восстановление. Сегодня — только норма воды (8 стаканов).</p></div>`;
+      return;
+    }
+    box.innerHTML = exercisesList.map((ex, i) => {
+      const done = !!db.workoutDone[`${db.dayOfWeek}_${i}`];
+      return `<div class="ex-item ${done ? 'done' : ''}" onclick="toggleEx(${i})"><span style="font-size:12.5px;">${ex}</span><span style="font-weight:700; color:var(--pink-dark);">${done ? '✓' : '+10 XP'}</span></div>`;
+    }).join('');
+  }
+  function renderWater() {
+    const filledCount = db.waterToday.filter(Boolean).length;
+    document.getElementById('water-count-lbl').innerText = `${filledCount} / 8`;
+    const hours = ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '20:30', '22:00'];
+    document.getElementById('today-glasses').innerHTML = db.waterToday.map((on, i) => `<div class="glass-btn ${on ? 'filled' : ''}" onclick="toggleGlass(${i})">🥛 Стакан ${i + 1}<br><span style="font-size:10px; opacity:0.8;">${hours[i]}</span></div>`).join('');
+    let rows = '';
+    for (let d = 1; d <= 30; d++) {
+      const count = d === 1 ? filledCount : 0;
+      let mini = '';
+      for (let g = 0; g < 8; g++) mini += `<div class="mini-g ${g < count ? 'on' : ''}"></div>`;
+      rows += `<div class="water-30-row"><span>День ${d}</span><div class="mini-glasses">${mini}</div></div>`;
+    }
+    document.getElementById('water-30-table').innerHTML = rows;
+  }
+  function renderChat() {
+    document.getElementById('paywall-view').style.display = db.isVip ? 'none' : 'block';
+    document.getElementById('chat-view').style.display = db.isVip ? 'block' : 'none';
+    const h = db.chatHero;
+    document.getElementById('chat-hero-title').innerText = 'Чат: ' + heroes[h].name;
+    document.getElementById('chat-status-lbl').innerText = db.angry[h] ? 'Обижен (ждёт извинений)' : 'В сети';
+    const win = document.getElementById('chat-messages');
+    win.innerHTML = db.chats[h].map(m => `<div class="bubble ${m.s === 'bot' ? 'bot' : 'user'}">${m.t}</div>`).join('');
+    win.scrollTop = win.scrollHeight;
+  }
+  function render() {
+    const h = heroes[db.hero];
+    const isAngry = db.angry[db.hero];
+    document.getElementById('hero-name').innerText = h.name;
+    const imgEl = document.getElementById('hero-photo');
+    imgEl.style.display = 'block';
+    document.getElementById('hero-fallback').style.display = 'none';
+    imgEl.src = h.img;
+    document.getElementById('hero-fallback').innerText = h.letter;
+    document.getElementById('hero-msg').innerText = isAngry ? h.angry : h.good;
+    const moodEl = document.getElementById('mood-tag');
+    moodEl.className = 'mood-badge ' + (isAngry ? 'mood-angry' : 'mood-good');
+    moodEl.innerText = isAngry ? 'Статус: Обижен' : 'Статус: В норме';
+    const lvl = Math.floor(db.xp / 100) + 1;
+    const rem = db.xp % 100;
+    document.getElementById('lvl-text').innerText = `Уровень ${lvl} • Академия Юэй`;
+    document.getElementById('xp-text').innerText = `${rem} / 100 XP`;
+    document.getElementById('xp-bar').style.width = rem + '%';
+    const tList = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === 'tasks');
+    document.getElementById('m-tasks').innerText = `${tList.filter(x => x.done).length}/${tList.length}`;
+    document.getElementById('m-water').innerText = `${db.waterToday.filter(Boolean).length}/8`;
+    let wDone = 0;
+    for (let i = 0; i < 15; i++) if (db.workoutDone[`${db.dayOfWeek}_${i}`]) wDone++;
+    document.getElementById('m-workout').innerText = db.dayOfWeek >= 5 ? 'Отдых' : `${wDone}/15`;
+    renderWeekBars(); renderPlan(); renderWorkout(); renderWater(); renderChat();
+  }
+  render();
+</script>
+</body>
+</html>
