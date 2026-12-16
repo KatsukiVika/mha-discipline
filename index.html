@@ -284,4 +284,10 @@
     const names = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
     const wh = names.map((n, i) => `<div class="day-btn ${db.dayOfWeek === i ? 'active' : ''}" onclick="db.dayOfWeek=${i}; save();">${n}<br><strong>${14+i}</strong></div>`).join('');
     document.getElementById('week-bar').innerHTML = wh; document.getElementById('workout-week-bar').innerHTML = wh;
+    renderPlan(); renderWorkout(); renderWater(); renderChat();
+  }
+  render();
+</script>
+</body>
+</html>
 
