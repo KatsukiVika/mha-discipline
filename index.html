@@ -167,4 +167,121 @@
   <div class="nav-item" onclick="goTab('water', this)"><span class="nav-ico">💧</span>Вода</div>
   <div class="nav-item" onclick="goTab('chat', this)"><span class="nav-ico">✉</span>AI Chat</div>
 </div>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+  const exercisesList = [
+    "1. Планка на локтях (40 сек)", "2. Классические приседания (20 раз)", "3. Выпады назад (16 раз)",
+    "4. Скручивания на пресс (20 раз)", "5. «Велосипед» (30 сек)", "6. Ягодичный мостик (20 раз)",
+    "7. Махи ногами в сторону (15 раз)", "8. Обратные отжимания (12 раз)", "9. Подъём ног лёжа (15 раз)",
+    "10. Боковая планка (25 сек)", "11. «Джампинг Джек» (40 сек)", "12. Вакуум живота (3x15 сек)",
+    "13. Лодочка для спины (15 раз)", "14. Берпи без отжимания (10 раз)", "15. Растяжка (1 мин)"
+  ];
+  let activeEx = 0;
+  let db = JSON.parse(localStorage.getItem('ua_strict_v3')) || {
+    hero: 'bakugo', chatHero: 'bakugo', xp: 20, isVip: false,
+    angry: { bakugo: false, shoto: false, deku: false }, dayOfWeek: 2, planType: 'tasks',
+    tasks: [
+      { id: 1, day: 2, type: 'tasks', text: 'Выполнить 15 упражнений', done: false },
+      { id: 2, day: 2, type: 'tasks', text: 'Выпить 8 стаканов воды', done: false },
+      { id: 3, day: 2, type: 'habits', text: 'Подъём без перестановки будильника', done: true }
+    ],
+    waterToday: [true, true, false, false, false, false, false, false], workoutDone: {},
+    chats: {
+      bakugo: [{ s: 'bot', t: 'Надо вставать, дурочка, ещё долго будешь дрыхнуть?! Быстро за задачи! 💥' }],
+      shoto: [{ s: 'bot', t: 'Доброе утро. Начни день со стакана воды и плана.' }],
+      deku: [{ s: 'bot', t: 'Привет! Давай закроем сегодняшние цели, я в тебя верю! 💚' }]
+    }
+  };
+  const heroes = {
+    bakugo: { name: 'Кацуки Бакуго', img: 'bakugo.jpg', good: 'Надо вставать, дурочка, ещё долго будешь дрыхнуть?! Закрой все 15 упражнений!', angry: 'Ты завалила день. Мне не о чем с тобой говорить, пока не извинишься.' },
+    shoto: { name: 'Шото Тодороки', img: 'shoto.jpg', good: 'Дисциплина строится на постоянстве. Не забывай пить воду каждые 2 часа.', angry: 'Ты нарушила график. Напиши, когда будешь готова признать ошибку.' },
+    deku: { name: 'Изуку Мидория', img: 'deku.jpg', good: 'Ты уже сделала первый шаг! Давай закроем задачи вместе!', angry: 'Мне грустно, что ты забросила план... Напиши мне, что случилось.' }
+  };
+  function save() { localStorage.setItem('ua_strict_v3', JSON.stringify(db)); render(); }
+  function goTab(id, el) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('scr-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function setHero(h, el) { db.hero = h; document.querySelectorAll('#scr-home .hero-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); save(); }
+  function setPlanType(t) { db.planType = t; document.getElementById('seg-tasks').classList.toggle('active', t === 'tasks'); document.getElementById('seg-habits').classList.toggle('active', t === 'habits'); renderPlan(); }
+  function addPlanItem() { const inp = document.getElementById('plan-input'); if (!inp.value.trim()) return; db.tasks.push({ id: Date.now(), day: db.dayOfWeek, type: db.planType, text: inp.value.trim(), done: false }); inp.value = ''; save(); }
+  function toggleTask(id) { const t = db.tasks.find(x => x.id === id); if (!t) return; t.done = !t.done; db.xp = Math.max(0, db.xp + (t.done ? 15 : -15)); save(); }
+  function checkEndOfDay() {
+    const un = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === 'tasks' && !x.done).length;
+    if (un > 0) { db.angry[db.hero] = true; db.chats[db.hero].push({ s: 'bot', t: '...' }); alert('Задачи не закрыты! Персонаж обиделся и ждёт извинений в чате.'); }
+    else { db.xp += 50; alert('Все задачи выполнены! +50 XP.'); }
+    save();
+  }
+  function toggleGlass(i) { db.waterToday[i] = !db.waterToday[i]; db.xp = Math.max(0, db.xp + (db.waterToday[i] ? 5 : -5)); save(); }
+  function toggleEx(i) { const k = `${db.dayOfWeek}_${i}`; db.workoutDone[k] = !db.workoutDone[k]; db.xp = Math.max(0, db.xp + (db.workoutDone[k] ? 10 : -10)); save(); }
+  function unlockDemo() { db.isVip = true; save(); }
+  function setChatHero(h, el) { db.chatHero = h; document.querySelectorAll('#chat-view .hero-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); renderChat(); }
+  function sendMsg() {
+    const inp = document.getElementById('chat-input'); const txt = inp.value.trim(); if (!txt) return;
+    const h = db.chatHero; db.chats[h].push({ s: 'user', t: txt }); inp.value = '';
+    if (db.angry[h]) {
+      const l = txt.toLowerCase();
+      if (l.includes('прости') || l.includes('извини') || l.includes('виноват')) {
+        db.angry[h] = false;
+        db.chats[h].push({ s: 'bot', t: h === 'bakugo' ? 'Тц... Ладно, прощаю на первый раз. А теперь за работу!' : 'Принято. Давай продолжать по плану.' });
+      } else { db.chats[h].push({ s: 'bot', t: '...' }); }
+      save(); return;
+    }
+    const rep = { bakugo: 'Меньше слов! Ты воду выпила? Все 15 упражнений закрыла? 💥', shoto: 'Хороший темп. Не пропускай воду.', deku: 'Отлично! Вместе мы всё успеем! 💚' };
+    setTimeout(() => { db.chats[h].push({ s: 'bot', t: rep[h] }); save(); }, 300); save();
+  }
+  function renderPlan() {
+    const list = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === db.planType);
+    document.getElementById('plan-items-list').innerHTML = list.length ? list.map(t => `<div class="task-row ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})"><div class="checkbox">${t.done ? '✓' : ''}</div><span>${t.text}</span></div>`).join('') : '<div style="text-align:center; padding:16px; color:var(--muted);">Пусто</div>';
+  }
+  function renderWorkout() {
+    const isW = db.dayOfWeek >= 5;
+    document.getElementById('w-day-num').innerText = db.dayOfWeek + 1;
+    document.getElementById('w-day-type').innerText = isW ? 'Выходной' : 'Рабочий (15 упр.)';
+    const box = document.getElementById('workout-container');
+    if (isW) { box.innerHTML = '<div class="box" style="text-align:center; padding:20px;"><strong>Сб и Вс — отдых</strong><p style="font-size:12px; color:var(--muted); margin-top:6px;">Сегодня только 8 стаканов воды.</p></div>'; return; }
+    const curDone = !!db.workoutDone[`${db.dayOfWeek}_${activeEx}`];
+    box.innerHTML = `<div class="box" style="text-align:center;"><div style="font-weight:700; color:var(--pink-dark); margin-bottom:8px;">${exercisesList[activeEx]}</div><img src="ex${activeEx+1}.jpg" style="width:100%; max-width:260px; aspect-ratio:1/1; object-fit:cover; border-radius:8px; margin-bottom:10px;" onerror="this.style.display='none';"><button class="btn" onclick="toggleEx(${activeEx})">${curDone ? '✓ Выполнено (+10 XP)' : 'Выполнить (+10 XP)'}</button></div>` + exercisesList.map((ex, i) => `<div class="ex-item ${db.workoutDone[db.dayOfWeek+'_'+i] ? 'done' : ''}" onclick="activeEx=${i}; renderWorkout();"><span>${ex}</span><span>${db.workoutDone[db.dayOfWeek+'_'+i] ? '✓' : 'Открыть'}</span></div>`).join('');
+  }
+  function renderWater() {
+    const c = db.waterToday.filter(Boolean).length;
+    document.getElementById('water-count-lbl').innerText = `${c} / 8`;
+    const hrs = ['09:00','11:00','13:00','15:00','17:00','19:00','20:30','22:00'];
+    document.getElementById('today-glasses').innerHTML = db.waterToday.map((on, i) => `<div class="glass-btn ${on ? 'filled' : ''}" onclick="toggleGlass(${i})">🥛 ${i+1}<br><span style="font-size:10px;">${hrs[i]}</span></div>`).join('');
+    let rows = '';
+    for (let d = 1; d <= 30; d++) {
+      let mini = ''; for (let g = 0; g < 8; g++) mini += `<div class="mini-g ${g < (d===1?c:0) ? 'on' : ''}"></div>`;
+      rows += `<div class="water-30-row"><span>День ${d}</span><div class="mini-glasses">${mini}</div></div>`;
+    }
+    document.getElementById('water-30-table').innerHTML = rows;
+  }
+  function renderChat() {
+    document.getElementById('paywall-view').style.display = db.isVip ? 'none' : 'block';
+    document.getElementById('chat-view').style.display = db.isVip ? 'block' : 'none';
+    const h = db.chatHero;
+    document.getElementById('chat-hero-title').innerText = heroes[h].name;
+    document.getElementById('chat-status-lbl').innerText = db.angry[h] ? 'Обижен (ждёт извинений)' : 'В сети';
+    const win = document.getElementById('chat-messages');
+    win.innerHTML = db.chats[h].map(m => `<div class="bubble ${m.s === 'bot' ? 'bot' : 'user'}">${m.t}</div>`).join('');
+    win.scrollTop = win.scrollHeight;
+  }
+  function render() {
+    const h = heroes[db.hero]; const ang = db.angry[db.hero];
+    document.getElementById('hero-name').innerText = h.name; document.getElementById('hero-photo').src = h.img;
+    document.getElementById('hero-msg').innerText = ang ? h.angry : h.good;
+    const m = document.getElementById('mood-tag'); m.className = 'mood-badge ' + (ang ? 'mood-angry' : 'mood-good'); m.innerText = ang ? 'Обижен' : 'В норме';
+    document.getElementById('lvl-text').innerText = `Уровень ${Math.floor(db.xp/100)+1}`;
+    document.getElementById('xp-text').innerText = `${db.xp%100} / 100 XP`;
+    document.getElementById('xp-bar').style.width = (db.xp%100) + '%';
+    const tl = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === 'tasks');
+    document.getElementById('m-tasks').innerText = `${tl.filter(x=>x.done).length}/${tl.length}`;
+    document.getElementById('m-water').innerText = `${db.waterToday.filter(Boolean).length}/8`;
+    let wd = 0; for (let i=0;i<15;i++) if (db.workoutDone[db.dayOfWeek+'_'+i]) wd++;
+    document.getElementById('m-workout').innerText = db.dayOfWeek >= 5 ? 'Отдых' : `${wd}/15`;
+    const names = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const wh = names.map((n, i) => `<div class="day-btn ${db.dayOfWeek === i ? 'active' : ''}" onclick="db.dayOfWeek=${i}; save();">${n}<br><strong>${14+i}</strong></div>`).join('');
+    document.getElementById('week-bar').innerHTML = wh; document.getElementById('workout-week-bar').innerHTML = wh;
 
