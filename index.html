@@ -235,7 +235,38 @@
       } catch (e) { alert('Ошибка сети.'); }
     }
     function setChatHero(h, el) { db.chatHero = h; save(); }
-
+    async function sendMsg() {
+      const inp = document.getElementById('chat-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const h = db.chatHero;
+      db.chats[h].push({ s: 'user', t: txt });
+      inp.value = '';
+      save();
+      if (db.angry[h]) {
+        const l = txt.toLowerCase();
+        if (l.includes('прости') || l.includes('извини') || l.includes('виноват') || l.includes('обещаю')) {
+          db.angry[h] = false;
+          db.chats[h].push({ s: 'bot', t: 'Ладно... Я тебя прощаю. Но больше не ленись!' });
+        } else {
+          db.chats[h].push({ s: 'bot', t: '...' });
+        }
+        save();
+        return;
+      }
+      try {
+        const res = await fetch(SERVER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'chat', character: h, message: txt })
+        });
+        const data = await res.json();
+        db.chats[h].push({ s: 'bot', t: data.reply || 'Связь прервалась.' });
+      } catch (e) {
+        db.chats[h].push({ s: 'bot', t: 'Сервер временно недоступен.' });
+      }
+      save();
+    }
   function renderPlan() {
     const list = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === db.planType);
     document.getElementById('plan-items-list').innerHTML = list.length ? list.map(t => `<div class="task-row ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})"><div class="checkbox">${t.done ? '✓' : ''}</div><span>${t.text}</span></div>`).join('') : '<div style="text-align:center; padding:16px; color:var(--muted);">Пусто</div>';
