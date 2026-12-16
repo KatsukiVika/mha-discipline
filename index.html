@@ -169,4 +169,89 @@
       <div class="metric-box"><div class="metric-val" id="m-water">0/8</div><div class="metric-lbl">Стаканов воды</div></div>
       <div class="metric-box"><div class="metric-val" id="m-workout">0/15</div><div class="metric-lbl">Упражнений выполнено</div></div>
       <div class="metric-box"><div class="metric-val" id="m-streak">1 дн.</div><div class="metric-lbl">Дисциплина подряд</div></div>
+    <div class="box">
+      <div class="section-title"><span>Контроль дня</span><span>Проверка режима</span></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Если завершить день с невыполненными задачами, персонаж обидится и перестанет отвечать в чате до извинений.</p>
+      <button class="btn btn-outline" onclick="checkEndOfDay()">Подвести итог дня</button>
+    </div>
+  </div>
 
+  <div id="scr-plan" class="screen">
+    <div class="section-title"><span>Расписание недели</span><span>Декабрь</span></div>
+    <div class="week-row" id="week-bar"></div>
+    <div class="seg-tabs">
+      <div id="seg-tasks" class="seg-tab active" onclick="setPlanType('tasks')">Задачи</div>
+      <div id="seg-habits" class="seg-tab" onclick="setPlanType('habits')">Привычки</div>
+    </div>
+    <div class="box">
+      <div class="input-group">
+        <input id="plan-input" class="text-input" placeholder="Добавить задачу...">
+        <button class="btn" style="width:auto;" onclick="addPlanItem()">+</button>
+      </div>
+      <div id="plan-items-list"></div>
+    </div>
+  </div>
+
+  <div id="scr-workout" class="screen">
+    <div class="section-title"><span>Программа • День <span id="w-day-num">1</span>/30</span><span id="w-day-type">Рабочий день</span></div>
+    <div class="week-row" id="workout-week-bar"></div>
+    <div class="media-banner">
+      <img src="workout_hero.jpg" onerror="this.style.display='none';" alt="">
+      <div><strong>Место для фото тренировки</strong><br>Загрузи файл <code>workout_hero.jpg</code></div>
+    </div>
+    <div id="workout-container"></div>
+  </div>
+
+  <div id="scr-water" class="screen">
+    <div class="box">
+      <div class="section-title"><span>Норма воды (8 стаканов)</span><span id="water-count-lbl">0 / 8</span></div>
+      <div class="media-banner" style="height:110px;">
+        <img src="water_hero.jpg" onerror="this.style.display='none';" alt="">
+        <div>Место для фото с водой (<code>water_hero.jpg</code>)</div>
+      </div>
+      <div class="water-today-grid" id="today-glasses"></div>
+    </div>
+    <div class="box">
+      <div class="section-title"><span>Трекер на 30 дней</span><span>8 стаканов/день</span></div>
+      <div id="water-30-table" style="max-height:220px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="scr-chat" class="screen">
+    <div id="paywall-view" class="box" style="text-align:center; padding:22px 16px;">
+      <div style="font-size:11px; font-weight:700; color:var(--pink-dark); letter-spacing:1px;">ЗАКРЫТЫЙ ДОСТУП</div>
+      <h3 style="margin:6px 0; font-size:18px;">Персональный AI Chat</h3>
+      <div style="font-size:22px; font-weight:700; color:var(--pink-accent); margin:8px 0;">800 ₸</div>
+      <div style="text-align:left; font-size:13px; border-top:1px solid var(--pink-tint); border-bottom:1px solid var(--pink-tint); padding:12px 0; margin:12px 0; line-height:1.8;">
+        • Отдельный чат с Деку, Шото и Бакуго<br>
+        • Характер, жёсткая мотивация и контроль режима<br>
+        • Реакция на провалы (обида и извинения)<br>
+        • История переписки
+      </div>
+      <button class="btn" onclick="unlockDemo()">Оплатить 800 ₸ и открыть доступ</button>
+    </div>
+    <div id="chat-view" style="display:none;">
+      <div class="hero-tabs">
+        <div class="hero-tab active" onclick="setChatHero('bakugo', this)">Бакуго</div>
+        <div class="hero-tab" onclick="setChatHero('shoto', this)">Шото</div>
+        <div class="hero-tab" onclick="setChatHero('deku', this)">Деку</div>
+      </div>
+      <div class="box">
+        <div class="section-title"><span id="chat-hero-title">Чат: Кацуки Бакуго</span><span id="chat-status-lbl">В сети</span></div>
+        <div class="chat-window" id="chat-messages"></div>
+        <div class="input-group" style="margin-top:10px; margin-bottom:0;">
+          <input id="chat-input" class="text-input" placeholder="Написать сообщение...">
+          <button class="btn" style="width:auto;" onclick="sendMsg()">Отпр.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-item active" onclick="goTab('home', this)"><span class="nav-ico">⌂</span>Главная</div>
+  <div class="nav-item" onclick="goTab('plan', this)"><span class="nav-ico">☰</span>План</div>
+  <div class="nav-item" onclick="goTab('workout', this)"><span class="nav-ico">⚡</span>15 Упр.</div>
+  <div class="nav-item" onclick="goTab('water', this)"><span class="nav-ico">💧</span>Вода</div>
+  <div class="nav-item" onclick="goTab('chat', this)"><span class="nav-ico">✉</span>AI Chat</div>
+</div>
