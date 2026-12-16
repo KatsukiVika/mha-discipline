@@ -255,3 +255,89 @@
   <div class="nav-item" onclick="goTab('water', this)"><span class="nav-ico">💧</span>Вода</div>
   <div class="nav-item" onclick="goTab('chat', this)"><span class="nav-ico">✉</span>AI Chat</div>
 </div>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const exercisesList = [
+    "1. Планка на локтях (40 сек)", "2. Классические приседания (20 раз)",
+    "3. Выпады назад на каждую ногу (16 раз)", "4. Скручивания на пресс (20 раз)",
+    "5. Упражнение «Велосипед» (30 сек)", "6. Ягодичный мостик (20 раз)",
+    "7. Махи ногами в сторону (по 15 раз)", "8. Обратные отжимания от опоры (12 раз)",
+    "9. Подъём ног лёжа на спине (15 раз)", "10. Боковая планка (по 25 сек)",
+    "11. Прыжки «Джампинг Джек» (40 сек)", "12. Вакуум живота (3 подхода по 15 сек)",
+    "13. Лодочка для спины (15 раз)", "14. Берпи без отжимания (10 раз)",
+    "15. Растяжка и заминка (1 мин)"
+  ];
+
+  let db = JSON.parse(localStorage.getItem('ua_strict_v2')) || {
+    hero: 'bakugo', chatHero: 'bakugo', xp: 20, isVip: false,
+    angry: { bakugo: false, shoto: false, deku: false },
+    dayOfWeek: 2, planType: 'tasks',
+    tasks: [
+      { id: 1, day: 2, type: 'tasks', text: 'Выполнить 15 упражнений', done: false },
+      { id: 2, day: 2, type: 'tasks', text: 'Выпить 8 стаканов воды', done: false },
+      { id: 3, day: 2, type: 'habits', text: 'Подъём без перестановки будильника', done: true }
+    ],
+    waterToday: [true, true, false, false, false, false, false, false],
+    workoutDone: {},
+    chats: {
+      bakugo: [{ s: 'bot', t: 'Надо вставать, дурочка, ещё долго будешь дрыхнуть?! Быстро за задачи и тренировку! 💥' }],
+      shoto: [{ s: 'bot', t: 'Доброе утро. Я составил расписание на день. Начни с воды и первых упражнений.' }],
+      deku: [{ s: 'bot', t: 'Привет! Сегодня отличный день, чтобы продвинуться к цели. Я слежу за твоим прогрессом! 💚' }]
+    }
+  };
+
+  const heroes = {
+    bakugo: { name: 'Кацуки Бакуго', img: 'bakugo.jpg', letter: 'Б', good: 'Надо вставать, дурочка, ещё долго будешь дрыхнуть?! Закрой все 15 упражнений и не позорься!', angry: 'Ты завалила прошлый день. Мне не о чем с тобой говорить, пока не извинишься.' },
+    shoto: { name: 'Шото Тодороки', img: 'shoto.jpg', letter: 'Ш', good: 'Дисциплина строится на постоянстве. Не забывай пить воду каждые два часа.', angry: 'Ты нарушила свой же график. Я разочарован. Напиши, когда признаешь ошибку.' },
+    deku: { name: 'Изуку Мидория', img: 'deku.jpg', letter: 'Д', good: 'Ты уже сделала первый шаг! Давай закроем сегодняшние задачи вместе, я верю в тебя!', angry: 'Мне грустно, что ты забросила план... Напиши мне, что случилось.' }
+  };
+
+  function save() { localStorage.setItem('ua_strict_v2', JSON.stringify(db)); render(); }
+  function goTab(id, el) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('scr-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function setHero(h, el) {
+    db.hero = h;
+    document.querySelectorAll('#scr-home .hero-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    save();
+  }
+  function setPlanType(t) {
+    db.planType = t;
+    document.getElementById('seg-tasks').classList.toggle('active', t === 'tasks');
+    document.getElementById('seg-habits').classList.toggle('active', t === 'habits');
+    document.getElementById('plan-input').placeholder = t === 'tasks' ? 'Добавить задачу...' : 'Добавить привычку...';
+    renderPlan();
+  }
+  function addPlanItem() {
+    const inp = document.getElementById('plan-input');
+    if (!inp.value.trim()) return;
+    db.tasks.push({ id: Date.now(), day: db.dayOfWeek, type: db.planType, text: inp.value.trim(), done: false });
+    inp.value = '';
+    save();
+  }
+  function toggleTask(id) {
+    const t = db.tasks.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    db.xp = Math.max(0, db.xp + (t.done ? 15 : -15));
+    save();
+  }
+  function checkEndOfDay() {
+    const dayTasks = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === 'tasks');
+    const uncompleted = dayTasks.filter(x => !x.done).length;
+    if (uncompleted > 0) {
+      db.angry[db.hero] = true;
+      db.chats[db.hero].push({ s: 'bot', t: '...' });
+      alert(`${heroes[db.hero].name} расстроен(а): не выполнено задач (${uncompleted}). Персонаж обиделся и игнорирует сообщения в чате, пока ты не извинишься.`);
+    } else {
+      db.xp += 50;
+      alert('Все задачи закрыты! +50 XP. Персонаж доволен.');
+    }
+    save();
+  }
