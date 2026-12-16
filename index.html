@@ -217,7 +217,25 @@
   }
   function toggleGlass(i) { db.waterToday[i] = !db.waterToday[i]; db.xp = Math.max(0, db.xp + (db.waterToday[i] ? 5 : -5)); save(); }
   function toggleEx(i) { const k = `${db.dayOfWeek}_${i}`; db.workoutDone[k] = !db.workoutDone[k]; db.xp = Math.max(0, db.xp + (db.workoutDone[k] ? 10 : -10)); save(); }
-  
+      const SERVER_URL = 'https://' + 'mha-server.vercel.app/api/bot';
+    async function unlockDemo() {
+      if (!tg) { db.isVip = true; save(); return; }
+      try {
+        const res = await fetch(SERVER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'create_invoice' })
+        });
+        const data = await res.json();
+        if (data.ok && data.result) {
+          tg.openInvoice(data.result, (status) => {
+            if (status === 'paid') { db.isVip = true; save(); }
+          });
+        } else { alert('Ошибка создания счёта.'); }
+      } catch (e) { alert('Ошибка сети.'); }
+    }
+    function setChatHero(h, el) { db.chatHero = h; save(); }
+
   function renderPlan() {
     const list = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === db.planType);
     document.getElementById('plan-items-list').innerHTML = list.length ? list.map(t => `<div class="task-row ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})"><div class="checkbox">${t.done ? '✓' : ''}</div><span>${t.text}</span></div>`).join('') : '<div style="text-align:center; padding:16px; color:var(--muted);">Пусто</div>';
