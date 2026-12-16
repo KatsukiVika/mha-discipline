@@ -60,4 +60,111 @@
     .nav-ico { font-size: 16px; display: block; margin-bottom: 2px; }
   </style>
 </head>
+<body>
+<div class="container">
+  <div id="scr-home" class="screen active">
+    <div class="hero-tabs">
+      <div class="hero-tab active" onclick="setHero('bakugo', this)">Бакуго</div>
+      <div class="hero-tab" onclick="setHero('shoto', this)">Шото</div>
+      <div class="hero-tab" onclick="setHero('deku', this)">Деку</div>
+    </div>
+    <div class="box">
+      <div class="hero-profile">
+        <img id="hero-photo" class="hero-img" src="bakugo.jpg" alt="">
+        <div style="flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="hero-name">Кацуки Бакуго</strong>
+            <span id="mood-tag" class="mood-badge mood-good">В норме</span>
+          </div>
+          <p id="hero-msg" style="font-size:12.5px; margin-top:4px;"></p>
+        </div>
+      </div>
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--pink-tint);">
+        <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:600; color:var(--pink-dark);">
+          <span id="lvl-text">Уровень 1</span><span id="xp-text">20 / 100 XP</span>
+        </div>
+        <div class="xp-track"><div id="xp-bar" class="xp-fill" style="width:20%;"></div></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="metric-box"><div class="metric-val" id="m-tasks">0/0</div><div class="metric-lbl">Задачи</div></div>
+      <div class="metric-box"><div class="metric-val" id="m-water">0/8</div><div class="metric-lbl">Вода</div></div>
+      <div class="metric-box"><div class="metric-val" id="m-workout">0/15</div><div class="metric-lbl">Тренировка</div></div>
+      <div class="metric-box"><div class="metric-val">1 дн.</div><div class="metric-lbl">Серия</div></div>
+    </div>
+    <div class="box">
+      <div class="section-title"><span>Контроль дня</span></div>
+      <button class="btn" onclick="checkEndOfDay()">Подвести итог дня</button>
+    </div>
+  </div>
+
+  <div id="scr-plan" class="screen">
+    <div class="section-title"><span>Расписание недели</span><span>Декабрь</span></div>
+    <div class="week-row" id="week-bar"></div>
+    <div class="seg-tabs">
+      <div id="seg-tasks" class="seg-tab active" onclick="setPlanType('tasks')">Задачи</div>
+      <div id="seg-habits" class="seg-tab" onclick="setPlanType('habits')">Привычки</div>
+    </div>
+    <div class="box">
+      <div class="input-group">
+        <input id="plan-input" class="text-input" placeholder="Добавить...">
+        <button class="btn" style="width:auto;" onclick="addPlanItem()">+</button>
+      </div>
+      <div id="plan-items-list"></div>
+    </div>
+  </div>
+
+  <div id="scr-workout" class="screen">
+    <div class="section-title"><span>Программа • День <span id="w-day-num">1</span>/30</span><span id="w-day-type">Рабочий</span></div>
+    <div class="week-row" id="workout-week-bar"></div>
+    <div id="workout-container"></div>
+  </div>
+
+  <div id="scr-water" class="screen">
+    <div class="box">
+      <div class="section-title"><span>Норма воды (8 стаканов)</span><span id="water-count-lbl">0 / 8</span></div>
+      <div class="water-today-grid" id="today-glasses"></div>
+    </div>
+    <div class="box">
+      <div class="section-title"><span>Трекер на 30 дней</span></div>
+      <div id="water-30-table" style="max-height:220px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="scr-chat" class="screen">
+    <div id="paywall-view" class="box" style="text-align:center; padding:22px 14px;">
+      <h3 style="margin-bottom:6px;">Персональный AI Chat</h3>
+      <div style="font-size:22px; font-weight:700; color:var(--pink-accent); margin-bottom:12px;">800 ₸</div>
+      <div style="text-align:left; font-size:13px; margin-bottom:14px; line-height:1.7;">
+        • Отдельный чат с Деку, Шото и Бакуго<br>
+        • Жёсткая мотивация и контроль режима<br>
+        • Механика обиды и извинений + история
+      </div>
+      <button class="btn" onclick="unlockDemo()">Оплатить 800 ₸ и открыть</button>
+    </div>
+    <div id="chat-view" style="display:none;">
+      <div class="hero-tabs">
+        <div class="hero-tab active" onclick="setChatHero('bakugo', this)">Бакуго</div>
+        <div class="hero-tab" onclick="setChatHero('shoto', this)">Шото</div>
+        <div class="hero-tab" onclick="setChatHero('deku', this)">Деку</div>
+      </div>
+      <div class="box">
+        <div class="section-title"><span id="chat-hero-title">Бакуго</span><span id="chat-status-lbl">В сети</span></div>
+        <div class="chat-window" id="chat-messages"></div>
+        <div class="input-group" style="margin-top:10px; margin-bottom:0;">
+          <input id="chat-input" class="text-input" placeholder="Написать...">
+          <button class="btn" style="width:auto;" onclick="sendMsg()">Отпр.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-item active" onclick="goTab('home', this)"><span class="nav-ico">⌂</span>Главная</div>
+  <div class="nav-item" onclick="goTab('plan', this)"><span class="nav-ico">☰</span>План</div>
+  <div class="nav-item" onclick="goTab('workout', this)"><span class="nav-ico">⚡</span>15 Упр.</div>
+  <div class="nav-item" onclick="goTab('water', this)"><span class="nav-ico">💧</span>Вода</div>
+  <div class="nav-item" onclick="goTab('chat', this)"><span class="nav-ico">✉</span>AI Chat</div>
+</div>
 
