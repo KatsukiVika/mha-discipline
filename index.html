@@ -217,22 +217,7 @@
   }
   function toggleGlass(i) { db.waterToday[i] = !db.waterToday[i]; db.xp = Math.max(0, db.xp + (db.waterToday[i] ? 5 : -5)); save(); }
   function toggleEx(i) { const k = `${db.dayOfWeek}_${i}`; db.workoutDone[k] = !db.workoutDone[k]; db.xp = Math.max(0, db.xp + (db.workoutDone[k] ? 10 : -10)); save(); }
-  function unlockDemo() { db.isVip = true; save(); }
-  function setChatHero(h, el) { db.chatHero = h; document.querySelectorAll('#chat-view .hero-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); renderChat(); }
-  function sendMsg() {
-    const inp = document.getElementById('chat-input'); const txt = inp.value.trim(); if (!txt) return;
-    const h = db.chatHero; db.chats[h].push({ s: 'user', t: txt }); inp.value = '';
-    if (db.angry[h]) {
-      const l = txt.toLowerCase();
-      if (l.includes('прости') || l.includes('извини') || l.includes('виноват')) {
-        db.angry[h] = false;
-        db.chats[h].push({ s: 'bot', t: h === 'bakugo' ? 'Тц... Ладно, прощаю на первый раз. А теперь за работу!' : 'Принято. Давай продолжать по плану.' });
-      } else { db.chats[h].push({ s: 'bot', t: '...' }); }
-      save(); return;
-    }
-    const rep = { bakugo: 'Меньше слов! Ты воду выпила? Все 15 упражнений закрыла? 💥', shoto: 'Хороший темп. Не пропускай воду.', deku: 'Отлично! Вместе мы всё успеем! 💚' };
-    setTimeout(() => { db.chats[h].push({ s: 'bot', t: rep[h] }); save(); }, 300); save();
-  }
+  
   function renderPlan() {
     const list = db.tasks.filter(x => x.day === db.dayOfWeek && x.type === db.planType);
     document.getElementById('plan-items-list').innerHTML = list.length ? list.map(t => `<div class="task-row ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})"><div class="checkbox">${t.done ? '✓' : ''}</div><span>${t.text}</span></div>`).join('') : '<div style="text-align:center; padding:16px; color:var(--muted);">Пусто</div>';
